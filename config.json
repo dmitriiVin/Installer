@@ -1,0 +1,16 @@
+{
+    "apps": [
+        {
+            "id": "7zip",
+            "name": "7-Zip",
+            "path": "Software/7zip.exe",
+            "args": "/S"
+        },
+        {
+            "id": "vscode",
+            "name": "VS Code",
+            "path": "Software/vscode.exe",
+            "args": "/VERYSILENT"
+        }
+    ]
+}
