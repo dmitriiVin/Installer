@@ -3,17 +3,20 @@
 
 #include <QApplication>
 #include <QCoreApplication>
+#include <QDir>
 #include <QMessageBox>
 
 #include <exception>
-#include <filesystem>
 #include <utility>
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
 
     try {
-        std::filesystem::current_path(QCoreApplication::applicationDirPath().toStdString());
+        if (!QDir::setCurrent(QCoreApplication::applicationDirPath())) {
+            QMessageBox::critical(nullptr, "InstallerAgent", "Failed to set application directory.");
+            return 1;
+        }
 
         auto packages = LoadPackagesFromJson();
 
