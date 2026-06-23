@@ -12,12 +12,55 @@
 #include <windows.h>
 
 namespace {
-std::string BuildCommandLine(const Package &package) {
-    std::string commandLine = "\"" + package.path + "\"";
+std::wstring Utf8ToWide(const std::string &text) {
+    if (text.empty()) {
+        return {};
+    }
+
+    const int size = MultiByteToWideChar(
+        CP_UTF8,
+        MB_ERR_INVALID_CHARS,
+        text.data(),
+        static_cast<int>(text.size()),
+        nullptr,
+        0
+    );
+
+    if (size == 0) {
+        return {};
+    }
+
+    std::wstring result(size, L'\0');
+    MultiByteToWideChar(
+        CP_UTF8,
+        MB_ERR_INVALID_CHARS,
+        text.data(),
+        static_cast<int>(text.size()),
+        result.data(),
+        size
+    );
+
+    return result;
+}
+
+std::wstring BuildCommandLine(const Package &package) {
+    const auto path = Utf8ToWide(package.path);
+
+    if (!package.path.empty() && path.empty()) {
+        return {};
+    }
+
+    std::wstring commandLine = L"\"" + path + L"\"";
 
     if (!package.args.empty()) {
-        commandLine += ' ';
-        commandLine += package.args;
+        const auto args = Utf8ToWide(package.args);
+
+        if (args.empty()) {
+            return {};
+        }
+
+        commandLine += L' ';
+        commandLine += args;
     }
 
     return commandLine;
@@ -32,15 +75,21 @@ bool InstallPackage(const Package &package) {
 
 #ifdef _WIN32
     auto commandLine = BuildCommandLine(package);
-    std::vector<char> commandLineBuffer(commandLine.begin(), commandLine.end());
-    commandLineBuffer.push_back('\0');
 
-    STARTUPINFOA startupInfo{};
+    if (commandLine.empty()) {
+        std::cerr << "Failed to build command line. Check that config.json is saved as UTF-8.\n";
+        return false;
+    }
+
+    std::vector<wchar_t> commandLineBuffer(commandLine.begin(), commandLine.end());
+    commandLineBuffer.push_back(L'\0');
+
+    STARTUPINFOW startupInfo{};
     startupInfo.cb = sizeof(startupInfo);
 
     PROCESS_INFORMATION processInfo{};
 
-    const BOOL started = CreateProcessA(
+    const BOOL started = CreateProcessW(
         nullptr,
         commandLineBuffer.data(),
         nullptr,
