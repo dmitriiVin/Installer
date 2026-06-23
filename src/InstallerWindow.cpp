@@ -90,20 +90,17 @@ InstallerWindow::InstallerWindow(std::vector<Package> packages, QWidget *parent)
 }
 
 void InstallerWindow::loadSelectedState() {
-    std::vector<std::string> ids;
-
     try {
-        ids = LoadSelectedPackages();
-    } catch (const std::exception &) {
-        return;
-    }
+        const auto ids = LoadSelectedPackages();
+        const std::unordered_set<std::string> selected(ids.begin(), ids.end());
 
-    const std::unordered_set<std::string> selected(ids.begin(), ids.end());
-
-    for (int row = 0; row < packageList_->count(); ++row) {
-        auto *item = packageList_->item(row);
-        const auto id = item->data(Qt::UserRole).toString().toStdString();
-        item->setCheckState(selected.contains(id) ? Qt::Checked : Qt::Unchecked);
+        for (int row = 0; row < packageList_->count(); ++row) {
+            auto *item = packageList_->item(row);
+            const auto id = item->data(Qt::UserRole).toString().toStdString();
+            item->setCheckState(selected.contains(id) ? Qt::Checked : Qt::Unchecked);
+        }
+    } catch (const std::exception &error) {
+        appendStatus("Failed to load selected.json: " + QString::fromLocal8Bit(error.what()));
     }
 }
 
